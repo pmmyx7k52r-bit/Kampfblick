@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kampfblick 1.1.2</title>
+<title>Kampfblick 1.1.3</title>
 <style>
 :root{--bg:#14161c;--card:#1d2029;--tx:#e8e8ee;--mut:#8a8fa0;--up:#34c759;--dn:#ff453a;--acc:#c9a227}
 *{box-sizing:border-box}
@@ -33,11 +33,16 @@ input,select{background:#0f1116;color:var(--tx);border:1px solid #333a4d;border-
 .grid label.cb{flex-direction:row;align-items:center;gap:6px}
 .sec{font-size:12px;color:var(--acc);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.05em}
 small{color:var(--mut)}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.hero{background:#0f1116;border:1px solid var(--acc)}
+.hero .big{font-size:24px}
 .note{font-size:12px;color:var(--mut);margin-top:16px;line-height:1.4}
 </style>
 </head>
 <body>
-<h1>⚔️ Kampfblick <small>v1.1.2</small></h1>
+<h1>⚔️ Kampfblick <small>v1.1.3</small></h1>
 <div class="bar">
   <button class="p" id="nr">▶ Nächste Runde</button>
   <span>Runde <b id="rd">1</b></span>
@@ -142,20 +147,25 @@ function calc(c,useFx){
   v.will=c.will+res('will')+m('wis');
   v.spd=c.spd+res('spd');
   v.init=m('dex')+c.initB;
+  v.att=c.fx.some(e=>!e.gone&&LIB[e.k].n==='Vollverteidigung')?0:[0,5,10,15].filter(x=>c.bab-x>=1).length;
   const any={}; mods.forEach(x=>{ if(x.ok&&x.src!=='b') any[x.src]=1; });
   return {v,any};
 }
 
 function card(c){
-  const B=calc(c,false), R=calc(c,true), L=c.last||{}, N={};
-  const tile=(lab,k,fmt=x=>x)=>{
-    const b=B.v[k], x=R.v[k], d=x-b; N[k]=x;
-    const ch=(k in L)&&L[k]!==x;
-    return `<div class="tile ${ch?'chg':''}"><small>${lab}</small><div class="big ${d>0?'up':d<0?'dn':''}">${fmt(x)}</div><small>${d?'Basis '+fmt(b):'&nbsp;'}</small></div>`;
-  };
+  const B=calc(c,false),R=calc(c,true),L=c.last||{},N={};
   const sg=x=>(x>0?'+':'')+x;
-  const lpTile=`<div class="tile"><small>LP</small><div class="big"><input type="number" data-lp="${c.id}" value="${c.lp}"> <small>/ ${c.maxlp}</small></div><small>&nbsp;</small></div>`;
-  const tiles=lpTile+tile('RK','ac')+tile('Initiative','init',sg)+tile('Trefferwurf','atk',sg)+tile('Schaden','dmg',sg)+`<div class="tile"><small>Reichweite</small><div class="big">${c.reach} ft</div><small>&nbsp;</small></div>`+tile('Bewegung','spd')+tile('Zäh','fort',sg)+tile('Reflex','ref',sg)+tile('Wille','will',sg);
+  const mt=ft=>Math.round(ft*3)/10;
+  const atkTxt=(x,n)=>n?Array.from({length:n},(_,i)=>sg(x-5*i)).join(' / '):'–';
+  const col=d=>d>0?'up':d<0?'dn':'';
+  const flag=k=>{ N[k]=R.v[k]; return (k in L)&&L[k]!==R.v[k]; };
+  const tile=(lab,k,fmt,cls='')=>{ const d=R.v[k]-B.v[k]; const ch=flag(k); return `<div class="tile ${cls} ${ch?'chg':''}"><small>${lab}</small><div class="big ${col(d)}">${fmt(R.v[k])}</div><small>${d?'Basis '+fmt(B.v[k]):'&nbsp;'}</small></div>`; };
+  const atk=(()=>{ const d=R.v.atk-B.v.atk; const ch=flag('atk'); return `<div class="tile hero ${ch?'chg':''}"><small>Trefferwurf</small><div class="big ${col(d)}" style="font-size:18px">${atkTxt(R.v.atk,R.v.att)}</div><small>${d?'Basis '+atkTxt(B.v.atk,B.v.att):'&nbsp;'}</small></div>`; })();
+  const heroes=atk+tile('Schaden','dmg',sg,'hero')+tile('RK','ac',x=>x,'hero')+`<div class="tile hero"><small>Angriffe</small><div class="big">${R.v.att}</div><small>${B.v.att!==R.v.att?'Basis '+B.v.att:'&nbsp;'}</small></div>`;
+  const row2=`<div class="tile"><small>LP</small><div class="big"><input type="number" data-lp="${c.id}" value="${c.lp}"> <small>/ ${c.maxlp}</small></div><small>&nbsp;</small></div>`+tile('Bewegung','spd',mt);
+  const saves=tile('Zäh','fort',sg)+tile('Reflex','ref',sg)+tile('Wille','will',sg);
+  flag('init');
+  const small=`<small>Initiative ${sg(R.v.init)}${R.v.init!==B.v.init?' (Basis '+sg(B.v.init)+')':''} · Reichweite ${mt(c.reach)} m</small>`;
   const fl=c.fx.map(e=>{
     const D=LIB[e.k], off=!e.gone&&!R.any[e.uid];
     const txt=D.m(e.l,c).map(([s,v,t])=>`${T[s]} ${sg(v)} (${t})`).join(' · ')+(D.note?' · '+D.note:'');
@@ -167,7 +177,10 @@ function card(c){
   return `<div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><h2>${c.name} <small>Stufe ${c.lvl}</small></h2>
       <div><button data-edit="${c.id}">✎ Bearbeiten</button> <button data-del="${c.id}">✕</button></div></div>
-    <div class="tiles">${tiles}</div>
+    <div class="g4" style="margin-top:8px">${heroes}</div>
+    <div class="g2" style="margin-top:6px">${row2}</div>
+    <div class="g3" style="margin-top:6px">${saves}</div>
+    <div style="margin-top:6px">${small}</div>
     <div class="sec">Effekte</div>
     ${fl}
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
