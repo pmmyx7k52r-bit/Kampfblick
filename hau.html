@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kampfblick 1.1.8</title>
+<title>Kampfblick 1.1.10</title>
 <style>
 :root{--bg:#14161c;--card:#1d2029;--tx:#e8e8ee;--mut:#8a8fa0;--up:#34c759;--dn:#ff453a;--acc:#c9a227}
 *{box-sizing:border-box}
@@ -49,13 +49,13 @@ input,select{font-size:16px}
 </style>
 </head>
 <body>
-<div class="top"><div><small>Runde</small> <b id="rd" class="rnum">1</b></div><button class="p" id="nr">▶ Nächste Runde</button></div>
+<div class="top"><div><small>Runde</small> <b id="rd" class="rnum">1</b> <small>v1.1.10</small></div><button class="p" id="nr">▶ Nächste Runde</button></div>
 <div id="main">
   <div class="card" id="nf" hidden></div>
   <div id="app"></div>
-  <p class="note">Kämpfer, LP und Effekte bleiben im Browser gespeichert, bis du einen Kämpfer entfernst. „Kampf zurücksetzen“ leert nur die Effekte und setzt die Runde auf 1. Gleichartige Boni (Moral, Glück, Verbesserung usw.) stapeln nicht: es zählt der höchste. Abzüge, Ausweichen und untypisierte Boni stapeln. Überdeckte Effekte sind ausgegraut. Nicht modelliert: Zusatzaktion (Hast), Bewegungshalbierung (Verlangsamung), Furcht-/Charme-Rettungswürfe, Schadenswürfel. Kampfblick v1.1.8.</p>
+  <p class="note">Charakter, LP und Effekte bleiben im Browser gespeichert, bis du einen Charakter entfernst. „Kampf zurücksetzen“ leert nur die Effekte und setzt die Runde auf 1. Gleichartige Boni (Moral, Glück, Verbesserung usw.) stapeln nicht: es zählt der höchste. Abzüge, Ausweichen und untypisierte Boni stapeln. Überdeckte Effekte sind ausgegraut. Nicht modelliert: Zusatzaktion (Hast), Bewegungshalbierung (Verlangsamung), Furcht-/Charme-Rettungswürfe, Schadenswürfel. Kampfblick v1.1.10.</p>
 </div>
-<div class="bot"><button id="nc">+ Kämpfer</button><button id="reset">Kampf zurücksetzen</button></div>
+<div class="bot"><button id="nc">+ Charakter</button><button id="reset">Kampf zurücksetzen</button></div>
 
 <script>
 const T={atk:'Trefferwurf',dmg:'Schaden',ac:'RK',fort:'Zäh',ref:'Reflex',will:'Wille',spd:'Bewegung',init:'Initiative',str:'STR',dex:'GES',con:'KON',int:'INT',wis:'WEI',cha:'CHA'};
@@ -82,7 +82,7 @@ const LIB=[
 {n:'Kampfrausch (Barbar)',g:1,r:5,m:()=>[['str',4,'Verbesserung'],['con',4,'Verbesserung'],['will',2,'Moral'],['ac',-2,'Untypisch']]},
 {n:'Vollverteidigung',g:1,r:1,note:'keine Angriffe',m:()=>[['ac',4,'Ausweichen']]},
 {n:'Defensive Kampfweise',g:1,r:1,note:'Angriff −4, RK +2',m:()=>[['atk',-4,'Untypisch'],['ac',2,'Ausweichen']]},
-{n:'Defensiver Kampfstil',g:1,r:1,note:'Werte aus Kämpfer-Eingabe',m:(l,c)=>[['atk',-(c.dkA||0),'Untypisch'],['ac',c.dkR||0,'Ausweichen']]},
+{n:'Defensiver Kampfstil',g:1,r:1,note:'Werte aus Charakter-Eingabe',m:(l,c)=>[['atk',-(c.dkA||0),'Untypisch'],['ac',c.dkR||0,'Ausweichen']]},
 {n:'Verhängnis',g:0,r:10,m:()=>[['atk',-2,'Untypisch'],['fort',-2,'Untypisch'],['ref',-2,'Untypisch'],['will',-2,'Untypisch']]},
 {n:'Erschütterung',g:0,r:10,m:()=>[['atk',-2,'Untypisch'],['fort',-2,'Untypisch'],['ref',-2,'Untypisch'],['will',-2,'Untypisch']]},
 {n:'Übelkeit',g:0,r:10,m:()=>[['atk',-2,'Untypisch'],['dmg',-2,'Untypisch'],['fort',-2,'Untypisch'],['ref',-2,'Untypisch'],['will',-2,'Untypisch']]},
@@ -91,7 +91,7 @@ const LIB=[
 ];
 
 const FD=[
-{k:'name',l:'Name',t:'text',v:'Kämpfer'},
+{k:'name',l:'Name',t:'text',v:'Charakter'},
 {k:'lvl',l:'Stufe',v:5},
 {k:'maxlp',l:'Max. LP',v:20},
 {k:'lp',l:'Aktuelle LP',v:20},
@@ -188,12 +188,7 @@ function card(c){
     <div style="margin-top:6px">${small}</div>
     <div class="sec">Effekte</div>
     ${fl}
-    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
-      <select id="sel${c.id}">${opts}</select>
-      <small>ZS</small><input id="zl${c.id}" type="number" value="${c.lvl}" min="1" style="width:60px">
-      <small>Korrektur</small> <input id="rn${c.id}" type="number" placeholder="auto" style="width:85px">
-      <button class="p" data-add="${c.id}">+ Effekt</button>
-    </div></div>`;
+    <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><select id="sel${c.id}" style="flex:1;min-width:0">${opts}</select><small>ZS</small><input id="zl${c.id}" type="number" value="${c.lvl}" min="1" style="width:52px"><small>Runden</small><input id="rn${c.id}" type="number" placeholder="auto" style="width:70px"><button class="p" data-add="${c.id}">+</button></div></div>`;
 }
 
 const KEY='kampfblick.v1';
@@ -210,7 +205,7 @@ function loadS(){
 
 function render(){
   persist();
-  document.getElementById('app').innerHTML=S.cs.map(card).join('')||'<div class="card"><small>Noch keine Kämpfer. „+ Kämpfer“ drücken.</small></div>';
+  document.getElementById('app').innerHTML=S.cs.map(card).join('')||'<div class="card"><small>Noch keine Charakter. „+ Charakter“ drücken.</small></div>';
   document.getElementById('rd').textContent=S.round;
 }
 
@@ -221,7 +216,7 @@ function nextRound(){
 }
 
 // Eingabemaske
-document.getElementById('nf').innerHTML=`<div class="sec">Kämpfer-Eingabe</div><div class="grid">${FD.concat(ABF).map(f=>{
+document.getElementById('nf').innerHTML=`<div class="sec">Charakter-Eingabe</div><div class="grid">${FD.concat(ABF).map(f=>{
   const id='f_'+f.k; let inp;
   if(f.s) inp=`<select id="${id}">${f.s.map(o=>`<option>${o}</option>`).join('')}</select>`;
   else if(f.c) inp=`<input id="${id}" type="checkbox">`;
@@ -242,7 +237,7 @@ function openForm(c){
     if(f.c) el.checked=!!val; else el.value=val;
   });
   document.getElementById('nf').hidden=false;
-  document.getElementById('nf').scrollIntoView({behavior:'smooth'});
+  document.getElementById('main').scrollTop=0;
 }
 
 document.getElementById('nr').onclick=nextRound;
@@ -252,7 +247,7 @@ document.getElementById('nc').onclick=()=>{ openForm(null); };
 document.getElementById('sv').onclick=()=>{
   const g=k=>{const el=document.getElementById('f_'+k); return el.type==='checkbox'?el.checked:el.value;};
   const p={};
-  p.name=g('name')||'Kämpfer';
+  p.name=g('name')||'Charakter';
   NUM.forEach(k=>p[k]=+g(k)||0);
   p.size=g('size'); p.wAtk=g('wAtk'); p.insight=g('insight'); p.light=g('light');
   p.ab={}; p.it={};
@@ -287,6 +282,10 @@ document.getElementById('app').addEventListener('change',ev=>{
   if(d.lp){ const c=S.cs.find(x=>x.id==d.lp); c.lp=+ev.target.value||0; render(); }
 });
 
+function fitVP(){ const h=window.visualViewport?window.visualViewport.height:window.innerHeight; document.body.style.height=h+'px'; window.scrollTo(0,0); }
+if(window.visualViewport){ window.visualViewport.addEventListener('resize',fitVP); window.visualViewport.addEventListener('scroll',fitVP); }
+window.addEventListener('resize',fitVP);
+fitVP();
 loadS();
 render();
 </script>
