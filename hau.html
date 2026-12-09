@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kampfblick 1.1.10</title>
+<title>Kampfblick 1.1.13</title>
 <style>
 :root{--bg:#14161c;--card:#1d2029;--tx:#e8e8ee;--mut:#8a8fa0;--up:#34c759;--dn:#ff453a;--acc:#c9a227}
 *{box-sizing:border-box}
@@ -49,7 +49,7 @@ input,select{font-size:16px}
 </style>
 </head>
 <body>
-<div class="top"><div><small>Runde</small> <b id="rd" class="rnum">1</b> <small>v1.1.10</small></div><button class="p" id="nr">▶ Nächste Runde</button></div>
+<div class="top"><div><small>Runde</small> <b id="rd" class="rnum">1</b> <small>v1.1.13</small></div><button class="p" id="nr">▶ Nächste Runde</button></div>
 <div id="main">
   <div class="card" id="nf" hidden></div>
   <div id="app"></div>
@@ -73,12 +73,12 @@ const LIB=[
 {n:'Magierrüstung',g:1,r:l=>l*600,m:()=>[['ac',4,'Rüstung']]},
 {n:'Schild',g:1,r:l=>l*10,m:()=>[['ac',4,'Schild']]},
 {n:'Baumhaut',g:1,r:l=>l*100,m:l=>[['ac',Math.min(5,Math.floor((l+3)/3)),'Natürlich']]},
-{n:'Stärke des Stiers',g:1,r:l=>l*10,m:()=>[['str',4,'Verbesserung']]},
-{n:'Katzengeschick',g:1,r:l=>l*10,m:()=>[['dex',4,'Verbesserung']]},
-{n:'Bärenausdauer',g:1,r:l=>l*10,m:()=>[['con',4,'Verbesserung']]},
-{n:'Eulenweisheit',g:1,r:l=>l*10,m:()=>[['wis',4,'Verbesserung']]},
-{n:'Fuchsschlauheit',g:1,r:l=>l*10,m:()=>[['int',4,'Verbesserung']]},
-{n:'Adlerpracht',g:1,r:l=>l*10,m:()=>[['cha',4,'Verbesserung']]},
+{n:'Bärenstärke',g:1,r:l=>l*10,m:()=>[['str',4,'Verbesserung']]},
+{n:'Katzenhafte Anmut',g:1,r:l=>l*10,m:()=>[['dex',4,'Verbesserung']]},
+{n:'Ausdauer des Ochsen',g:1,r:l=>l*10,m:()=>[['con',4,'Verbesserung']]},
+{n:'Weisheit der Eule',g:1,r:l=>l*10,m:()=>[['wis',4,'Verbesserung']]},
+{n:'Schläue des Fuchses',g:1,r:l=>l*10,m:()=>[['int',4,'Verbesserung']]},
+{n:'Pracht des Adlers',g:1,r:l=>l*10,m:()=>[['cha',4,'Verbesserung']]},
 {n:'Kampfrausch (Barbar)',g:1,r:5,m:()=>[['str',4,'Verbesserung'],['con',4,'Verbesserung'],['will',2,'Moral'],['ac',-2,'Untypisch']]},
 {n:'Vollverteidigung',g:1,r:1,note:'keine Angriffe',m:()=>[['ac',4,'Ausweichen']]},
 {n:'Defensive Kampfweise',g:1,r:1,note:'Angriff −4, RK +2',m:()=>[['atk',-4,'Untypisch'],['ac',2,'Ausweichen']]},
@@ -167,7 +167,13 @@ function card(c){
   const tile=(lab,k,fmt,cls='')=>{ const d=R.v[k]-B.v[k]; const ch=flag(k); return `<div class="tile ${cls} ${ch?'chg':''}"><small>${lab}</small><div class="big ${col(d)}">${fmt(R.v[k])}</div><small>${d?'Basis '+fmt(B.v[k]):'&nbsp;'}</small></div>`; };
   const atk=(()=>{ const d=R.v.atk-B.v.atk; const ch=flag('atk'); return `<div class="tile hero ${ch?'chg':''}"><small>Trefferwurf</small><div class="big ${col(d)}" style="font-size:18px">${atkTxt(R.v.atk,R.v.att)}</div><small>${d?'Basis '+atkTxt(B.v.atk,B.v.att):'&nbsp;'}</small></div>`; })();
   const heroes=atk+tile('Schaden','dmg',sg,'hero')+tile('RK','ac',x=>x,'hero')+`<div class="tile hero"><small>Angriffe</small><div class="big">${R.v.att}</div><small>${B.v.att!==R.v.att?'Basis '+B.v.att:'&nbsp;'}</small></div>`;
-  const row2=`<div class="tile"><small>LP</small><div class="big"><input type="number" data-lp="${c.id}" value="${c.lp}"> <small>/ ${c.maxlp}</small></div><small>&nbsp;</small></div>`+tile('Bewegung','spd',mt);
+  const cm=x=>Math.floor((x-10)/2);
+  const hpb=(cm(R.v.con)-cm(B.v.con))*c.lvl;
+  const hpMax=c.maxlp+hpb;
+  if(c.hb===undefined) c.hb=0;
+  if(hpb>c.hb) c.lp+=hpb-c.hb; else if(hpb<c.hb) c.lp=Math.min(c.lp,hpMax);
+  c.hb=hpb;
+  const row2=`<div class="tile"><small>LP</small><div class="big"><input type="number" data-lp="${c.id}" value="${c.lp}"> <small>/ ${hpMax}</small></div><small>${hpb?(hpb>0?'+':'')+hpb+' durch KON':'&nbsp;'}</small></div>`+tile('Bewegung','spd',mt);
   const saves=tile('Zäh','fort',sg)+tile('Reflex','ref',sg)+tile('Wille','will',sg);
   flag('init');
   const small=`<small>Initiative ${sg(R.v.init)}${R.v.init!==B.v.init?' (Basis '+sg(B.v.init)+')':''} · Reichweite ${mt(c.reach)} m</small>`;
