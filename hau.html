@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CombatBuffs 1.1.0</title>
+<style>
+:root{--bg:#14161c;--card:#1d2029;--tx:#e8e8ee;--mut:#8a8fa0;--up:#34c759;--dn:#ff453a;--acc:#c9a227}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--tx);padding:0 12px 40px;padding-top:env(safe-area-inset-top,0px)}
+h1{font-size:20px;margin:12px 0 4px}h2{font-size:17px;margin:0}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+button{background:#2b3040;color:var(--tx);border:0;border-radius:8px;padding:8px 12px;font-size:14px;cursor:pointer}
+button.p{background:var(--acc);color:#111;font-weight:600}
+input,select{background:#0f1116;color:var(--tx);border:1px solid #333a4d;border-radius:6px;padding:6px;font-size:14px;min-width:0}
+.card{background:var(--card);border-radius:12px;padding:12px;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:4px 3px;border-bottom:1px solid #2a2f3d}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.hi-up{background:rgba(52,199,89,.18);border-radius:4px}
+.hi-dn{background:rgba(255,69,58,.18);border-radius:4px}
+.chg{animation:flash .9s}
+@keyframes flash{0%{box-shadow:inset 0 0 0 999px rgba(255,255,255,.35)}100%{box-shadow:none}}
+.tag{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;margin:4px 0;border-left:4px solid}
+.buff{border-color:var(--up);background:rgba(52,199,89,.08)}
+.debuff{border-color:var(--dn);background:rgba(255,69,58,.08)}
+.supp{opacity:.4}
+.rnd{font-weight:700;min-width:44px;display:inline-block;text-align:center;background:#0f1116;border-radius:6px;padding:2px 6px}
+.gone{animation:out .5s forwards}
+@keyframes out{to{opacity:0;transform:translateX(30px)}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.grid label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:2px}
+.grid label.cb{flex-direction:row;align-items:center;gap:6px}
+small{color:var(--mut)}
+.note{font-size:12px;color:var(--mut);margin-top:16px;line-height:1.4}
+</style>
+</head>
+<body>
+<h1>⚔️ CombatBuffs <small>v1.1.0</small></h1>
+<div class="bar">
+  <button class="p" id="nr">▶ Nächste Runde</button>
+  <span>Runde <b id="rd">1</b></span>
+  <button id="nc">+ Kämpfer</button>
+  <button id="reset">Kampf zurücksetzen</button>
+</div>
+<div class="card" id="nf" hidden></div>
+<div id="app"></div>
+<p class="note">Gleichartige Boni (Moral, Glück, Verbesserung usw.) stapeln nicht: es zählt der höchste. Abzüge, Ausweichen und untypisierte Boni stapeln. Überdeckte Effekte sind ausgegraut. Nicht modelliert: Zusatzaktion (Hast), Bewegungshalbierung (Verlangsamung), Furcht-/Charme-Rettungswürfe (Segen, Lied des Barden).</p>
+
+<script>
+const T={atk:'Angriff',dmg:'Schaden',ac:'RK',fort:'Zäh',ref:'Reflex',will:'Wille',spd:'Bewegung',str:'STR',dex:'GES',con:'KON',int:'INT',wis:'WEI',cha:'CHA'};
+const ABIL=['str','dex','con','int','wis','cha'];
+const STATS=['atk','dmg','ac','fort','ref','will','spd'];
+const SZ={Winzig:2,Klein:1,Mittel:0,'Groß':-1,Riesig:-2};
+
+const LIB=[
+{n:'Segen',g:1,r:10,m:()=>[['atk',1,'Moral']]},
+{n:'Heldenmut',g:1,r:10,m:()=>[['atk',2,'Moral'],['fort',2,'Moral'],['ref',2,'Moral'],['will',2,'Moral']]},
+{n:'Hast',g:1,r:10,m:()=>[['atk',1,'Untypisch'],['ac',1,'Ausweichen'],['ref',1,'Ausweichen'],['spd',30,'Verbesserung']]},
+{n:'Lied des Barden',g:1,r:null,m:l=>{const b=l>=20?4:l>=14?3:l>=8?2:1;return[['atk',b,'Moral'],['dmg',b,'Moral'],['will',b,'Moral']]}},
+{n:'Göttliche Gunst',g:1,r:10,m:l=>{const b=Math.min(3,Math.floor(l/3));return[['atk',b,'Glück'],['dmg',b,'Glück']]}},
+{n:'Gebet',g:1,r:10,m:()=>[['atk',1,'Glück'],['dmg',1,'Glück'],['ac',1,'Glück'],['fort',1,'Glück'],['ref',1,'Glück'],['will',1,'Glück']]},
+{n:'Schild des Glaubens',g:1,r:10,m:l=>[['ac',Math.min(5,2+Math.floor(Math.max(0,l-6)/6)),'Ablenkung']]},
+{n:'Magierrüstung',g:1,r:100,m:()=>[['ac',4,'Rüstung']]},
+{n:'Schild',g:1,r:10,m:()=>[['ac',4,'Schild']]},
+{n:'Baumhaut',g:1,r:100,m:l=>[['ac',Math.min(5,Math.floor((l+3)/3)),'Natürlich']]},
+{n:'Stärke des Stiers',g:1,r:10,m:()=>[['str',4,'Verbesserung']]},
+{n:'Katzengeschick',g:1,r:10,m:()=>[['dex',4,'Verbesserung']]},
+{n:'Bärenausdauer',g:1,r:10,m:()=>[['con',4,'Verbesserung']]},
+{n:'Eulenweisheit',g:1,r:10,m:()=>[['wis',4,'Verbesserung']]},
+{n:'Fuchsschlauheit',g:1,r:10,m:()=>[['int',4,'Verbesserung']]},
+{n:'Adlerpracht',g:1,r:10,m:()=>[['cha',4,'Verbesserung']]},
+{n:'Kampfrausch (Barbar)',g:1,r:5,m:()=>[['str',4,'Verbesserung'],['con',4,'Verbesserung'],['will',2,'Moral'],['ac',-2,'Untypisch']]},
+{n:'Verhängnis',g:0,r:10,m:()=>[['atk',-2,'Untypisch'],['fort',-2,'Untypisch'],['ref',-2,'Untypisch'],['will',-2,'Untypisch']]},
+{n:'Erschütterung',g:0,r:10,m:()=>[['atk',-2,'Untypisch'],['fort',-2,'Untypisch'],['ref',-2,'Untypisch'],['will',-2,'Untypisch']]},
+{n:'Übelkeit',g:0,r:10,m:()=>[['atk',-2,'Untypisch'],['dmg',-2,'Untypisch'],['fort',-2,'Untypisch'],['ref',-2,'Untypisch'],['will',-2,'Untypisch']]},
+{n:'Fluch (Bane)',g:0,r:10,m:()=>[['atk',-1,'Moral'],['will',-1,'Moral']]},
+{n:'Verlangsamung',g:0,r:10,m:()=>[['atk',-1,'Untypisch'],['ac',-1,'Untypisch'],['ref',-1,'Untypisch']]}
+];
+
+// Eingabefelder
+const FD=[
+{k:'name',l:'Name',t:'text',v:'Kämpfer'},
+{k:'lvl',l:'Stufe',v:5},
+{k:'bab',l:'Grundangriffsbonus',v:3},
+{k:'fort',l:'Zähigkeit-Basis',v:2},
+{k:'ref',l:'Reflex-Basis',v:2},
+{k:'will',l:'Willen-Basis',v:2},
+{k:'spd',l:'Bewegung (ft)',v:30},
+{k:'size',l:'Größe',s:Object.keys(SZ),v:'Mittel'},
+{k:'arm',l:'Rüstungsbonus',v:0},
+{k:'shl',l:'Schildbonus',v:0},
+{k:'nat',l:'Natürl. RK-Bonus',v:0},
+{k:'defl',l:'Ablenkung (Ring)',v:0},
+{k:'dodge',l:'Ausweichen (Talent)',v:0},
+{k:'wEnh',l:'Waffen-Verbesserung',v:0},
+{k:'dmgX',l:'Sonst. Schadensbonus',v:0},
+{k:'wAtk',l:'Angriff mit',s:['STR','GES'],v:'STR'},
+{k:'insight',l:'Scharfsinniger Angriff (Schwertkämpfer)',c:1},
+{k:'light',l:'Waffe ist leicht',c:1}
+];
+ABIL.forEach(a=>{FD.push({k:'a_'+a,l:T[a]+' Basis',v:10});FD.push({k:'i_'+a,l:T[a]+' Gegenstand',v:0});});
+const NUM=['lvl','bab','fort','ref','will','spd','arm','shl','nat','defl','dodge','wEnh','dmgX'];
+
+let S={round:1,cs:[]}, ids=0;
+
+function calc(c,useFx){
+  const mods=[];
+  const add=(s,v,t,src)=>{ if(v) mods.push({s,v,t,src,ok:false}); };
+  add('ac',c.arm,'Rüstung','b'); add('ac',c.shl,'Schild','b'); add('ac',c.nat,'Natürlich','b');
+  add('ac',c.defl,'Ablenkung','b'); add('ac',c.dodge,'Ausweichen','b');
+  add('ac',SZ[c.size],'Untypisch','b'); add('atk',SZ[c.size],'Untypisch','b');
+  add('atk',c.wEnh,'Verbesserung','b'); add('dmg',c.wEnh,'Verbesserung','b'); add('dmg',c.dmgX,'Untypisch','b');
+  ABIL.forEach(s=>add(s,c.it[s],'Verbesserung','b'));
+  if(useFx) c.fx.forEach(e=>{ if(e.gone) return; LIB[e.k].m(e.l).forEach(([s,v,t])=>add(s,v,t,e.uid)); });
+  const res=s=>{
+    let tot=0; const best={};
+    mods.filter(m=>m.s===s).forEach(m=>{
+      if(m.v<0||m.t==='Untypisch'||m.t==='Ausweichen'){ m.ok=true; tot+=m.v; }
+      else { const b=best[m.t]; if(!b||m.v>b.v){ if(b) b.ok=false; best[m.t]=m; m.ok=true; } }
+    });
+    for(const t in best) tot+=best[t].v;
+    return tot;
+  };
+  const v={};
+  ABIL.forEach(s=>v[s]=c.ab[s]+res(s));
+  const m=s=>Math.floor((v[s]-10)/2);
+  v.atk=c.bab+res('atk')+(c.wAtk==='GES'?m('dex'):m('str'));
+  v.dmg=res('dmg')+((c.insight&&c.light)?m('int'):m('str'));
+  v.ac=10+res('ac')+m('dex');
+  v.fort=c.fort+res('fort')+m('con');
+  v.ref=c.ref+res('ref')+m('dex');
+  v.will=c.will+res('will')+m('wis');
+  v.spd=c.spd+res('spd');
+  const any={}; mods.forEach(x=>{ if(x.ok&&x.src!=='b') any[x.src]=1; });
+  return {v,any};
+}
+
+function card(c){
+  const B=calc(c,false), R=calc(c,true), L=c.last||{}, N={};
+  const hint=`Schaden: ${c.insight&&c.light?'INT':'STR'} · Angriff: ${c.wAtk}`;
+  const rows=[...STATS,...ABIL].map(s=>{
+    const b=B.v[s], x=R.v[s], d=x-b; N[s]=x;
+    const ch=(s in L)&&L[s]!==x;
+    const hl=d>0?'hi-up':d<0?'hi-dn':'';
+    const mo=ABIL.includes(s)?`<small> (${Math.floor((x-10)/2)>=0?'+':''}${Math.floor((x-10)/2)})</small>`:'';
+    const dt=d?`<span class="${d>0?'up':'dn'}">${d>0?'+':''}${d}</span>`:'';
+    return `<tr><td>${T[s]}</td><td class="n">${b}</td><td class="n ${hl} ${ch?'chg':''}"><b>${x}</b>${mo}</td><td class="n">${dt}</td></tr>`;
+  }).join('');
+  c.last=N;
+  const fl=c.fx.map(e=>{
+    const D=LIB[e.k], off=!e.gone&&!R.any[e.uid];
+    const txt=D.m(e.l).map(([s,v,t])=>`${T[s]} ${v>0?'+':''}${v} (${t})`).join(' · ');
+    const cls=(D.g?'buff':'debuff')+(e.gone?' gone':'')+(off?' supp':'');
+    return `<div class="tag ${cls}"><div><b>${D.n}</b> <small>ZS ${e.l}${off?' · überdeckt':''}</small><br><small>${txt}</small></div><div><span class="rnd">${e.r==null?'∞':Math.max(0,e.r)}</span> <button data-x="${e.uid}" data-c="${c.id}">✕</button></div></div>`;
+  }).join('')||'<small>Keine Effekte</small>';
+  const opts=LIB.map((D,i)=>`<option value="${i}">${D.n}</option>`).join('');
+  return `<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2>${c.name} <small>Stufe ${c.lvl}</small></h2><button data-del="${c.id}">✕ Entfernen</button></div>
+    <small>${hint}</small>
+    <table style="margin-top:6px"><tr><td></td><td class="n"><small>Basis</small></td><td class="n"><small>aktuell</small></td><td></td></tr>${rows}</table>
+    <div style="margin:8px 0">${fl}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+      <select id="sel${c.id}">${opts}</select>
+      <small>ZS</small><input id="zl${c.id}" type="number" value="${c.lvl}" min="1" style="width:60px">
+      <input id="rn${c.id}" type="number" placeholder="Runden" style="width:85px">
+      <button class="p" data-add="${c.id}">+ Effekt</button>
+    </div></div>`;
+}
+
+function render(){
+  document.getElementById('app').innerHTML=S.cs.map(card).join('')||'<div class="card"><small>Noch keine Kämpfer. „+ Kämpfer“ drücken.</small></div>';
+  document.getElementById('rd').textContent=S.round;
+}
+
+function nextRound(){
+  S.cs.forEach(c=>c.fx.forEach(e=>{ if(e.r!=null&&!e.gone){ e.r--; if(e.r<=0) e.gone=true; } }));
+  S.round++; render();
+  setTimeout(()=>{ S.cs.forEach(c=>c.fx=c.fx.filter(e=>!e.gone)); render(); },550);
+}
+
+document.getElementById('nr').onclick=nextRound;
+document.getElementById('reset').onclick=()=>{ S.cs.forEach(c=>{c.fx=[];c.last=null;}); S.round=1; render(); };
+document.getElementById('nc').onclick=()=>{ const f=document.getElementById('nf'); f.hidden=!f.hidden; };
+
+document.getElementById('nf').innerHTML=`<div class="grid">${FD.map(f=>{
+  const id='f_'+f.k;
+  let inp;
+  if(f.s) inp=`<select id="${id}">${f.s.map(o=>`<option ${o===f.v?'selected':''}>${o}</option>`).join('')}</select>`;
+  else if(f.c) inp=`<input id="${id}" type="checkbox">`;
+  else inp=`<input id="${id}" type="${f.t||'number'}" value="${f.v}">`;
+  return `<label class="${f.c?'cb':''}">${f.l}${inp}</label>`;
+}).join('')}</div><button class="p" id="sv" style="margin-top:8px">Speichern</button>`;
+
+document.getElementById('sv').onclick=()=>{
+  const g=k=>{const el=document.getElementById('f_'+k); return el.type==='checkbox'?el.checked:el.value;};
+  const c={id:++ids,fx:[],ab:{},it:{}};
+  c.name=g('name')||'Kämpfer';
+  NUM.forEach(k=>c[k]=+g(k)||0);
+  c.size=g('size'); c.wAtk=g('wAtk'); c.insight=g('insight'); c.light=g('light');
+  ABIL.forEach(a=>{ c.ab[a]=+g('a_'+a)||10; c.it[a]=+g('i_'+a)||0; });
+  S.cs.push(c);
+  document.getElementById('nf').hidden=true;
+  render();
+};
+
+document.getElementById('app').addEventListener('click',ev=>{
+  const t=ev.target.closest('button'); if(!t) return; const d=t.dataset;
+  if(d.add){
+    const c=S.cs.find(x=>x.id==d.add); const k=+document.getElementById('sel'+c.id).value;
+    const rr=document.getElementById('rn'+c.id).value;
+    c.fx.push({uid:++ids,k,l:+document.getElementById('zl'+c.id).value||1,r:rr!==''?+rr:LIB[k].r,gone:false});
+  } else if(d.x){
+    const c=S.cs.find(x=>x.id==d.c); c.fx=c.fx.filter(e=>e.uid!=d.x);
+  } else if(d.del){
+    S.cs=S.cs.filter(x=>x.id!=d.del);
+  } else return;
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
