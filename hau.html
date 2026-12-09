@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kampfblick 1.1.5</title>
+<title>Kampfblick 1.1.8</title>
 <style>
 :root{--bg:#14161c;--card:#1d2029;--tx:#e8e8ee;--mut:#8a8fa0;--up:#34c759;--dn:#ff453a;--acc:#c9a227}
 *{box-sizing:border-box}
@@ -53,7 +53,7 @@ input,select{font-size:16px}
 <div id="main">
   <div class="card" id="nf" hidden></div>
   <div id="app"></div>
-  <p class="note">Kämpfer, LP und Effekte bleiben im Browser gespeichert, bis du einen Kämpfer entfernst. „Kampf zurücksetzen“ leert nur die Effekte und setzt die Runde auf 1. Gleichartige Boni (Moral, Glück, Verbesserung usw.) stapeln nicht: es zählt der höchste. Abzüge, Ausweichen und untypisierte Boni stapeln. Überdeckte Effekte sind ausgegraut. Nicht modelliert: Zusatzaktion (Hast), Bewegungshalbierung (Verlangsamung), Furcht-/Charme-Rettungswürfe, Schadenswürfel. Kampfblick v1.1.5.</p>
+  <p class="note">Kämpfer, LP und Effekte bleiben im Browser gespeichert, bis du einen Kämpfer entfernst. „Kampf zurücksetzen“ leert nur die Effekte und setzt die Runde auf 1. Gleichartige Boni (Moral, Glück, Verbesserung usw.) stapeln nicht: es zählt der höchste. Abzüge, Ausweichen und untypisierte Boni stapeln. Überdeckte Effekte sind ausgegraut. Nicht modelliert: Zusatzaktion (Hast), Bewegungshalbierung (Verlangsamung), Furcht-/Charme-Rettungswürfe, Schadenswürfel. Kampfblick v1.1.8.</p>
 </div>
 <div class="bot"><button id="nc">+ Kämpfer</button><button id="reset">Kampf zurücksetzen</button></div>
 
@@ -63,22 +63,22 @@ const ABIL=['str','dex','con','int','wis','cha'];
 const SZ={Winzig:2,Klein:1,Mittel:0,'Groß':-1,Riesig:-2};
 
 const LIB=[
-{n:'Segen',g:1,r:10,m:()=>[['atk',1,'Moral']]},
-{n:'Heldenmut',g:1,r:10,m:()=>[['atk',2,'Moral'],['fort',2,'Moral'],['ref',2,'Moral'],['will',2,'Moral']]},
-{n:'Hast',g:1,r:10,m:()=>[['atk',1,'Untypisch'],['ac',1,'Ausweichen'],['ref',1,'Ausweichen'],['spd',30,'Verbesserung']]},
+{n:'Segen',g:1,r:l=>l*10,m:()=>[['atk',1,'Moral']]},
+{n:'Heldenmut',g:1,r:l=>l*100,m:()=>[['atk',2,'Moral'],['fort',2,'Moral'],['ref',2,'Moral'],['will',2,'Moral']]},
+{n:'Hast',g:1,r:l=>l,m:()=>[['atk',1,'Untypisch'],['ac',1,'Ausweichen'],['ref',1,'Ausweichen'],['spd',30,'Verbesserung']]},
 {n:'Lied des Barden',g:1,r:null,m:l=>{const b=l>=20?4:l>=14?3:l>=8?2:1;return[['atk',b,'Moral'],['dmg',b,'Moral'],['will',b,'Moral']]}},
-{n:'Göttliche Gunst',g:1,r:10,m:l=>{const b=Math.min(3,Math.floor(l/3));return[['atk',b,'Glück'],['dmg',b,'Glück']]}},
-{n:'Gebet',g:1,r:10,m:()=>[['atk',1,'Glück'],['dmg',1,'Glück'],['ac',1,'Glück'],['fort',1,'Glück'],['ref',1,'Glück'],['will',1,'Glück']]},
-{n:'Schild des Glaubens',g:1,r:10,m:l=>[['ac',Math.min(5,2+Math.floor(Math.max(0,l-6)/6)),'Ablenkung']]},
-{n:'Magierrüstung',g:1,r:100,m:()=>[['ac',4,'Rüstung']]},
-{n:'Schild',g:1,r:10,m:()=>[['ac',4,'Schild']]},
-{n:'Baumhaut',g:1,r:100,m:l=>[['ac',Math.min(5,Math.floor((l+3)/3)),'Natürlich']]},
-{n:'Stärke des Stiers',g:1,r:10,m:()=>[['str',4,'Verbesserung']]},
-{n:'Katzengeschick',g:1,r:10,m:()=>[['dex',4,'Verbesserung']]},
-{n:'Bärenausdauer',g:1,r:10,m:()=>[['con',4,'Verbesserung']]},
-{n:'Eulenweisheit',g:1,r:10,m:()=>[['wis',4,'Verbesserung']]},
-{n:'Fuchsschlauheit',g:1,r:10,m:()=>[['int',4,'Verbesserung']]},
-{n:'Adlerpracht',g:1,r:10,m:()=>[['cha',4,'Verbesserung']]},
+{n:'Göttliche Gunst',g:1,r:10,m:l=>{const b=Math.max(1,Math.min(3,Math.floor(l/3)));return[['atk',b,'Glück'],['dmg',b,'Glück']]}},
+{n:'Gebet',g:1,r:l=>l,m:()=>[['atk',1,'Glück'],['dmg',1,'Glück'],['ac',1,'Glück'],['fort',1,'Glück'],['ref',1,'Glück'],['will',1,'Glück']]},
+{n:'Schild des Glaubens',g:1,r:l=>l*10,m:l=>[['ac',Math.min(5,2+Math.floor(Math.max(0,l-6)/6)),'Ablenkung']]},
+{n:'Magierrüstung',g:1,r:l=>l*600,m:()=>[['ac',4,'Rüstung']]},
+{n:'Schild',g:1,r:l=>l*10,m:()=>[['ac',4,'Schild']]},
+{n:'Baumhaut',g:1,r:l=>l*100,m:l=>[['ac',Math.min(5,Math.floor((l+3)/3)),'Natürlich']]},
+{n:'Stärke des Stiers',g:1,r:l=>l*10,m:()=>[['str',4,'Verbesserung']]},
+{n:'Katzengeschick',g:1,r:l=>l*10,m:()=>[['dex',4,'Verbesserung']]},
+{n:'Bärenausdauer',g:1,r:l=>l*10,m:()=>[['con',4,'Verbesserung']]},
+{n:'Eulenweisheit',g:1,r:l=>l*10,m:()=>[['wis',4,'Verbesserung']]},
+{n:'Fuchsschlauheit',g:1,r:l=>l*10,m:()=>[['int',4,'Verbesserung']]},
+{n:'Adlerpracht',g:1,r:l=>l*10,m:()=>[['cha',4,'Verbesserung']]},
 {n:'Kampfrausch (Barbar)',g:1,r:5,m:()=>[['str',4,'Verbesserung'],['con',4,'Verbesserung'],['will',2,'Moral'],['ac',-2,'Untypisch']]},
 {n:'Vollverteidigung',g:1,r:1,note:'keine Angriffe',m:()=>[['ac',4,'Ausweichen']]},
 {n:'Defensive Kampfweise',g:1,r:1,note:'Angriff −4, RK +2',m:()=>[['atk',-4,'Untypisch'],['ac',2,'Ausweichen']]},
@@ -100,19 +100,19 @@ const FD=[
 {k:'size',l:'Größe',s:Object.keys(SZ),v:'Mittel'},
 {k:'bab',l:'Grundangriffsbonus',v:3},
 {k:'wAtk',l:'Angriff mit',s:['STR','GES'],v:'STR'},
-{k:'wEnh',l:'Waffen-Verbesserung',v:0},
+{k:'wEnh',l:'Waffen-Verbesserung (Schaden: nur Bonus Magie)',v:0},
 {k:'dmgX',l:'Sonst. Schadensbonus',v:0},
 {k:'insight',l:'Scharfsinniger Angriff',c:1},
 {k:'light',l:'Waffe ist leicht',c:1},
-{k:'arm',l:'Rüstungsbonus',v:0},
+{k:'arm',l:'Rüstungsbonus (nur Rüstungswert + Magie)',v:0},
 {k:'shl',l:'Schildbonus',v:0},
 {k:'nat',l:'Natürl. RK-Bonus',v:0},
 {k:'defl',l:'Ablenkung (Ring)',v:0},
 {k:'dodge',l:'Ausweichen (Talent)',v:0},
 {k:'initB',l:'Initiative-Bonus (sonst.)',v:0},
-{k:'fort',l:'Zähigkeit-Basis',v:2},
-{k:'ref',l:'Reflex-Basis',v:2},
-{k:'will',l:'Willen-Basis',v:2},
+{k:'fort',l:'Zähigkeit-Basis (Rettungswurf)',v:2},
+{k:'ref',l:'Reflex-Basis (Rettungswurf)',v:2},
+{k:'will',l:'Willen-Basis (Rettungswurf)',v:2},
 {k:'dkA',l:'Def. Kampfstil: Angriffs-Malus',v:0},
 {k:'dkR',l:'Def. Kampfstil: RK-Bonus',v:0}
 ];
@@ -122,6 +122,7 @@ const NUM=['lvl','maxlp','lp','reach','spd','bab','wEnh','dmgX','arm','shl','nat
 
 let S={round:1,cs:[]}, ids=0, editId=null;
 
+function dur(k,l){ const r=LIB[k].r; return typeof r==='function'?r(l):r; }
 function calc(c,useFx){
   const mods=[];
   const add=(s,v,t,src)=>{ if(v) mods.push({s,v,t,src,ok:false}); };
@@ -190,7 +191,7 @@ function card(c){
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
       <select id="sel${c.id}">${opts}</select>
       <small>ZS</small><input id="zl${c.id}" type="number" value="${c.lvl}" min="1" style="width:60px">
-      <input id="rn${c.id}" type="number" placeholder="Runden" style="width:85px">
+      <small>Korrektur</small> <input id="rn${c.id}" type="number" placeholder="auto" style="width:85px">
       <button class="p" data-add="${c.id}">+ Effekt</button>
     </div></div>`;
 }
@@ -271,7 +272,7 @@ document.getElementById('app').addEventListener('click',ev=>{
   if(d.add){
     const c=S.cs.find(x=>x.id==d.add); const k=+document.getElementById('sel'+c.id).value;
     const rr=document.getElementById('rn'+c.id).value;
-    c.fx.push({uid:++ids,k,l:+document.getElementById('zl'+c.id).value||1,r:rr!==''?+rr:LIB[k].r,gone:false});
+    c.fx.push({uid:++ids,k,l:+document.getElementById('zl'+c.id).value||1,r:rr!==''?+rr:dur(k,+document.getElementById('zl'+c.id).value||1),gone:false});
   } else if(d.x){
     const c=S.cs.find(x=>x.id==d.c); c.fx=c.fx.filter(e=>e.uid!=d.x);
   } else if(d.del){
