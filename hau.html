@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kampfblick 1.1.25</title>
+<title>Kampfblick 1.1.26</title>
 <style>
 :root{--bg:#14161c;--card:#1d2029;--tx:#e8e8ee;--mut:#8a8fa0;--up:#34c759;--dn:#ff453a;--acc:#c9a227}
 *{box-sizing:border-box}
@@ -50,7 +50,7 @@ input,select{font-size:16px}
 </style>
 </head>
 <body>
-<div class="top"><div><small>Runde</small> <b id="rd" class="rnum">1</b> <small>v1.1.25</small></div><button class="p" id="nr">▶ Nächste Runde</button></div>
+<div class="top"><div><small>Runde</small> <b id="rd" class="rnum">1</b> <small>v1.1.26</small></div><button class="p" id="nr">▶ Nächste Runde</button></div>
 <div id="main">
   <div class="card" id="nf" hidden></div>
   <div id="app"></div>
@@ -100,9 +100,6 @@ const FD=[
 {k:'size',l:'Größe',s:Object.keys(SZ),v:'Mittel'},
 {k:'bab',l:'Grundangriffsbonus',v:3},
 {k:'turn',l:'Ränge Turnen',v:0},
-{k:'dk',l:'Defensiv kämpfen (Standard-Aktion)',c:1},
-{k:'vv',l:'Vollverteidigung',c:1},
-{k:'dkp',l:'Def. Kampfweise (Talent): Punkte, max. 5 und max. GAB',v:0},
 {k:'wAtk',l:'Angriff mit',s:['STR','GES'],v:'STR'},
 {k:'wEnh',l:'Waffen-Verbesserung (Schaden: nur Bonus Magie)',v:0},
 {k:'dmgX',l:'Sonst. Schadensbonus',v:0},
@@ -120,7 +117,7 @@ const FD=[
 ];
 const ABF=[];
 ABIL.forEach(a=>{ABF.push({k:'a_'+a,l:T[a]+' Basis',v:10});ABF.push({k:'i_'+a,l:T[a]+' Gegenstandsbonus',v:0});});
-const NUM=['dkp','turn','lvl','maxlp','reachM','bab','wEnh','dmgX','arm','shl','nat','defl','dodge','initB','fort','ref','will'];
+const NUM=['turn','lvl','maxlp','reachM','bab','wEnh','dmgX','arm','shl','nat','defl','dodge','initB','fort','ref','will'];
 
 let S={round:1,cs:[]}, ids=0, editId=null;
 
@@ -196,7 +193,13 @@ function card(c){
     <div class="g3" style="margin-top:6px">${saves}</div>
     <div style="margin-top:6px">${small}</div>
     <div class="sec">Kampfhaltung</div>
-    <small>${(()=>{ const act=[c.dk&&'Defensiv kämpfen',c.vv&&'Vollverteidigung',c.dkp>0&&`Def. Kampfweise ${Math.min(c.dkp,5,c.bab)}`].filter(Boolean); return act.length?act.join(' · '):'keine'; })()}</small>${c.dkWarn?` <small class="dn">${c.dkWarn}</small>`:''}
+    ${(()=>{ const pd=c.pend||(c.pend={dk:c.dk,vv:c.vv,dkp:c.dkp||0}); return `
+    <div style="display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;font-size:13px">
+      <label><input type="checkbox" data-pdk="${c.id}" ${pd.dk?'checked':''}> Defensiv kämpfen</label>
+      <label><input type="checkbox" data-pvv="${c.id}" ${pd.vv?'checked':''}> Vollverteidigung</label>
+      <label>Def. Kampfweise (Talent) <input type="number" inputmode="numeric" data-pdkp="${c.id}" value="${pd.dkp}" min="0" max="5" style="width:52px"></label>
+      <button class="p" data-go="${c.id}">GO</button>
+    </div>${c.dkWarn?`<small class="dn">${c.dkWarn}</small>`:''}`; })()}
     <div class="sec">Effekte</div>
     ${fl}
     <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><select id="sel${c.id}" style="flex:1;min-width:0">${opts}</select><small>ZS</small><input id="zl${c.id}" type="number" value="${c.lvl}" min="1" style="width:52px"><small>Runden</small><input id="rn${c.id}" type="number" placeholder="auto" style="width:70px"><button class="p" data-add="${c.id}">+</button></div></div>`;
@@ -262,8 +265,7 @@ document.getElementById('sv').onclick=()=>{
   p.name=g('name')||'Charakter';
   NUM.forEach(k=>p[k]=+g(k)||0);
   p.size=g('size'); p.wAtk=g('wAtk'); p.insight=g('insight'); p.light=g('light');
-  p.dk=!!g('dk'); p.vv=!!g('vv'); p.spd=Math.round(+g('spd')/0.3/5)*5||0;
-  const dkLim=Math.min(5,p.bab); p.dkWarn=p.dkp>dkLim?`GAB ${p.bab}! Eingabe zu hoch, auf ${dkLim} begrenzt`:''; p.dkp=Math.min(p.dkp,dkLim);
+  p.spd=Math.round(+g('spd')/0.3/5)*5||0;
   p.ab={}; p.it={};
   ABIL.forEach(a=>{ p.ab[a]=+g('a_'+a)||10; p.it[a]=+g('i_'+a)||0; });
   if(editId){
