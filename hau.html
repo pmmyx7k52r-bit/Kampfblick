@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kampfblick 1.1.27</title>
+<title>Kampfblick 1.1.31</title>
 <style>
-:root{--bg:#14161c;--card:#1d2029;--tx:#e8e8ee;--mut:#8a8fa0;--up:#34c759;--dn:#ff453a;--acc:#c9a227}
+:root{--pattern:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='xMidYMid slice'><defs><linearGradient id='m'><stop offset='0' stop-color='%23e6e9ee'/><stop offset='.5' stop-color='%2384899a'/><stop offset='1' stop-color='%23e6e9ee'/></linearGradient><linearGradient id='g'><stop offset='0' stop-color='%23a57c1b'/><stop offset='.5' stop-color='%23f0d060'/><stop offset='1' stop-color='%23a57c1b'/></linearGradient><linearGradient id='w'><stop offset='0' stop-color='%235e3b1c'/><stop offset='.5' stop-color='%23a8743f'/><stop offset='1' stop-color='%235e3b1c'/></linearGradient></defs><g opacity='.42'><g transform='translate(200 400) rotate(38) translate(0 140)'><path d='M-12 -40 L-12 -300 L0 -340 L12 -300 L12 -40 Z' fill='url(%23m)'/><path d='M0 -300 L0 -60' stroke='%23555b66' stroke-width='3' fill='none'/><path d='M-72 -36 Q-72 -48 -58 -42 L58 -42 Q72 -48 72 -36 Q72 -26 58 -30 L-58 -30 Q-72 -26 -72 -36 Z' fill='url(%23g)'/><rect x='-7' y='-30' width='14' height='78' rx='3' fill='url(%23w)'/><circle cx='0' cy='60' r='13' fill='url(%23g)'/></g><g transform='translate(200 400) rotate(-38)'><rect x='-7' y='-280' width='14' height='560' rx='6' fill='url(%23w)'/><rect x='-9' y='250' width='18' height='30' fill='url(%23m)'/><circle cx='0' cy='-280' r='16' fill='none' stroke='url(%23g)' stroke-width='6'/><circle cx='0' cy='-304' r='14' fill='%236fb3ff'/></g></g></svg>") center/cover no-repeat,radial-gradient(ellipse at top,#4a1d2e 0%,#1d1a2c 50%,#0f1117 100%);--bg:#14161c;--card:#1d2029;--tx:#e8e8ee;--mut:#8a8fa0;--up:#34c759;--dn:#ff453a;--acc:#c9a227}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;top:0;left:0;width:100%}
-body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;height:100vh;height:100dvh;padding:env(safe-area-inset-top,0px) 12px env(safe-area-inset-bottom,0px)}
+body{font-family:system-ui,sans-serif;background:var(--pattern) fixed;color:var(--tx);display:flex;flex-direction:column;height:100vh;height:100dvh;padding:env(safe-area-inset-top,0px) 12px env(safe-area-inset-bottom,0px)}
 h1{font-size:20px;margin:12px 0 4px}h2{font-size:17px;margin:0}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
 button{background:#2b3040;color:var(--tx);border:0;border-radius:8px;padding:8px 12px;font-size:14px;cursor:pointer}
 button.p{background:var(--acc);color:#111;font-weight:600}
 input,select{background:#0f1116;color:var(--tx);border:1px solid #333a4d;border-radius:6px;padding:6px;font-size:14px;min-width:0}
-.card{background:var(--card);border-radius:12px;padding:12px;margin:10px 0}
+.card{background:rgba(20,22,28,.68);border-radius:12px;padding:12px;margin:10px 0}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
 .tile{background:#0f1116;border-radius:8px;padding:6px;text-align:center}
 .tile .big{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -35,10 +35,10 @@ input,select{background:#0f1116;color:var(--tx);border:1px solid #333a4d;border-
 .grid label.cb{flex-direction:row;align-items:center;gap:6px}
 .sec{font-size:12px;color:var(--acc);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.05em}
 small{color:var(--mut)}
-.top{flex:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #2a2f3d}
+.top{flex:none;background:rgba(20,22,28,.85);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #2a2f3d}
 .rnum{font-size:26px;font-variant-numeric:tabular-nums}
 #main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:12px}
-.bot{flex:none;display:flex;gap:8px;padding:8px 0;border-top:1px solid #2a2f3d;background:var(--bg)}
+.bot{flex:none;display:flex;gap:8px;padding:8px 0;border-top:1px solid #2a2f3d;background:rgba(20,22,28,.85)}
 .bot button{flex:1}
 input,select{font-size:16px}
 .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -50,7 +50,7 @@ input,select{font-size:16px}
 </style>
 </head>
 <body>
-<div class="top"><div><small>Runde</small> <b id="rd" class="rnum">1</b> <small>v1.1.27</small></div><button class="p" id="nr">▶ Nächste Runde</button></div>
+<div class="top"><div><small>Runde</small> <b id="rd" class="rnum">1</b> <small>v1.1.31</small></div><button class="p" id="nr">▶ Nächste Runde</button></div>
 <div id="main">
   <div class="card" id="nf" hidden></div>
   <div id="app"></div>
