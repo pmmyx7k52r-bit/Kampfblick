@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kampfblick 1.1.26</title>
+<title>Kampfblick 1.1.27</title>
 <style>
 :root{--bg:#14161c;--card:#1d2029;--tx:#e8e8ee;--mut:#8a8fa0;--up:#34c759;--dn:#ff453a;--acc:#c9a227}
 *{box-sizing:border-box}
@@ -50,7 +50,7 @@ input,select{font-size:16px}
 </style>
 </head>
 <body>
-<div class="top"><div><small>Runde</small> <b id="rd" class="rnum">1</b> <small>v1.1.26</small></div><button class="p" id="nr">▶ Nächste Runde</button></div>
+<div class="top"><div><small>Runde</small> <b id="rd" class="rnum">1</b> <small>v1.1.27</small></div><button class="p" id="nr">▶ Nächste Runde</button></div>
 <div id="main">
   <div class="card" id="nf" hidden></div>
   <div id="app"></div>
@@ -140,7 +140,7 @@ function calc(c,useFx){
     for(const t in best) tot+=best[t].v;
     return tot;
   };
-  LIB.forEach(D=>{ if(!D.stance) return; const on=D.n==='Defensiv kämpfen'?c.dk:D.n==='Vollverteidigung'?c.vv:(c.dkp>0); if(on) D.m(0,c).forEach(([s,v,t])=>add(s,v,t,'b')); });
+  LIB.forEach(D=>{ if(!D.stance) return; const on=D.n==='Vollverteidigung'?c.vv:c.vv?false:D.n==='Defensiv kämpfen'?c.dk:(c.dkp>0); if(on) D.m(0,c).forEach(([s,v,t])=>add(s,v,t,'b')); });
   const v={};
   ABIL.forEach(s=>v[s]=c.ab[s]+res(s));
   const m=s=>Math.floor((v[s]-10)/2);
@@ -305,12 +305,12 @@ document.getElementById('app').addEventListener('change',ev=>{
   if(d.dkp){ const c=S.cs.find(x=>x.id==d.dkp); c.dkp=Math.max(0,+ev.target.value||0); render(); }
 });
 
-function fitVP(){ const h=window.visualViewport?window.visualViewport.height:window.innerHeight; document.body.style.height=h+'px'; window.scrollTo(0,0); }
-if(window.visualViewport){ window.visualViewport.addEventListener('resize',fitVP); window.visualViewport.addEventListener('scroll',fitVP); }
+function fitVP(){ const h=window.visualViewport?window.visualViewport.height:window.innerHeight; document.body.style.height=h+'px'; }
+if(window.visualViewport){ window.visualViewport.addEventListener('resize',fitVP); }
 window.addEventListener('resize',fitVP);
 fitVP();
 document.getElementById('app').addEventListener('input',ev=>{ const d=ev.target.dataset; if(d.pdkp){ const c=S.cs.find(x=>x.id==d.pdkp); c.pend.dkp=Math.max(0,+ev.target.value||0); } });
-document.addEventListener('focusin',e=>{ if(e.target.matches&&e.target.matches('input,select')){ setTimeout(()=>{ e.target.scrollIntoView({block:'center'}); window.scrollTo(0,0); },350); } });
+document.addEventListener('focusin',e=>{ if(e.target.matches&&e.target.matches('input,select')){ setTimeout(()=>{ e.target.scrollIntoView({block:'center'}); },350); } });
 loadS();
 render();
 </script>
