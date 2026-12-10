@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kampfblick 1.1.13</title>
+<title>Kampfblick 1.1.16</title>
 <style>
 :root{--bg:#14161c;--card:#1d2029;--tx:#e8e8ee;--mut:#8a8fa0;--up:#34c759;--dn:#ff453a;--acc:#c9a227}
 *{box-sizing:border-box}
@@ -49,7 +49,7 @@ input,select{font-size:16px}
 </style>
 </head>
 <body>
-<div class="top"><div><small>Runde</small> <b id="rd" class="rnum">1</b> <small>v1.1.13</small></div><button class="p" id="nr">▶ Nächste Runde</button></div>
+<div class="top"><div><small>Runde</small> <b id="rd" class="rnum">1</b> <small>v1.1.16</small></div><button class="p" id="nr">▶ Nächste Runde</button></div>
 <div id="main">
   <div class="card" id="nf" hidden></div>
   <div id="app"></div>
@@ -81,8 +81,8 @@ const LIB=[
 {n:'Pracht des Adlers',g:1,r:l=>l*10,m:()=>[['cha',4,'Verbesserung']]},
 {n:'Kampfrausch (Barbar)',g:1,r:5,m:()=>[['str',4,'Verbesserung'],['con',4,'Verbesserung'],['will',2,'Moral'],['ac',-2,'Untypisch']]},
 {n:'Vollverteidigung',g:1,r:1,note:'keine Angriffe',m:()=>[['ac',4,'Ausweichen']]},
-{n:'Defensive Kampfweise',g:1,r:1,note:'Angriff −4, RK +2',m:()=>[['atk',-4,'Untypisch'],['ac',2,'Ausweichen']]},
-{n:'Defensiver Kampfstil',g:1,r:1,note:'Werte aus Charakter-Eingabe',m:(l,c)=>[['atk',-(c.dkA||0),'Untypisch'],['ac',c.dkR||0,'Ausweichen']]},
+{n:'Defensiv kämpfen',g:1,r:1,note:'Standard-Aktion, gilt für die Runde',m:()=>[['atk',-4,'Untypisch'],['ac',2,'Ausweichen']]},
+{n:'Defensiver Kampfstil',g:1,r:1,note:'Vorteil: bis −5 Angriff, gleich viel RK',m:(l,c)=>{const x=Math.min(c.dkX||0,5,c.bab);return[['atk',-x,'Untypisch'],['ac',x,'Ausweichen']];}},
 {n:'Verhängnis',g:0,r:10,m:()=>[['atk',-2,'Untypisch'],['fort',-2,'Untypisch'],['ref',-2,'Untypisch'],['will',-2,'Untypisch']]},
 {n:'Erschütterung',g:0,r:10,m:()=>[['atk',-2,'Untypisch'],['fort',-2,'Untypisch'],['ref',-2,'Untypisch'],['will',-2,'Untypisch']]},
 {n:'Übelkeit',g:0,r:10,m:()=>[['atk',-2,'Untypisch'],['dmg',-2,'Untypisch'],['fort',-2,'Untypisch'],['ref',-2,'Untypisch'],['will',-2,'Untypisch']]},
@@ -113,12 +113,11 @@ const FD=[
 {k:'fort',l:'Zähigkeit-Basis (Rettungswurf)',v:2},
 {k:'ref',l:'Reflex-Basis (Rettungswurf)',v:2},
 {k:'will',l:'Willen-Basis (Rettungswurf)',v:2},
-{k:'dkA',l:'Def. Kampfstil: Angriffs-Malus',v:0},
-{k:'dkR',l:'Def. Kampfstil: RK-Bonus',v:0}
+{k:'dkX',l:'Def. Kampfstil: Tausch (max. 5, max. BAB)',v:0}
 ];
 const ABF=[];
 ABIL.forEach(a=>{ABF.push({k:'a_'+a,l:T[a]+' Basis',v:10});ABF.push({k:'i_'+a,l:T[a]+' Gegenstand',v:0});});
-const NUM=['lvl','maxlp','lp','reach','spd','bab','wEnh','dmgX','arm','shl','nat','defl','dodge','initB','fort','ref','will','dkA','dkR'];
+const NUM=['lvl','maxlp','lp','reach','spd','bab','wEnh','dmgX','arm','shl','nat','defl','dodge','initB','fort','ref','will','dkX'];
 
 let S={round:1,cs:[]}, ids=0, editId=null;
 
