@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kampfblick 1.1.18</title>
+<title>Kampfblick 1.1.20</title>
 <style>
 :root{--bg:#14161c;--card:#1d2029;--tx:#e8e8ee;--mut:#8a8fa0;--up:#34c759;--dn:#ff453a;--acc:#c9a227}
 *{box-sizing:border-box}
@@ -49,7 +49,7 @@ input,select{font-size:16px}
 </style>
 </head>
 <body>
-<div class="top"><div><small>Runde</small> <b id="rd" class="rnum">1</b> <small>v1.1.18</small></div><button class="p" id="nr">▶ Nächste Runde</button></div>
+<div class="top"><div><small>Runde</small> <b id="rd" class="rnum">1</b> <small>v1.1.20</small></div><button class="p" id="nr">▶ Nächste Runde</button></div>
 <div id="main">
   <div class="card" id="nf" hidden></div>
   <div id="app"></div>
@@ -80,8 +80,8 @@ const LIB=[
 {n:'Schläue des Fuchses',g:1,r:l=>l*10,m:()=>[['int',4,'Verbesserung']]},
 {n:'Pracht des Adlers',g:1,r:l=>l*10,m:()=>[['cha',4,'Verbesserung']]},
 {n:'Kampfrausch (Barbar)',g:1,r:5,m:()=>[['str',4,'Verbesserung'],['con',4,'Verbesserung'],['will',2,'Moral'],['ac',-2,'Untypisch']]},
-{n:'Vollverteidigung',g:1,r:1,note:'keine Angriffe',m:()=>[['ac',4,'Ausweichen']]},
-{n:'Defensiv kämpfen',g:1,r:1,stance:1,note:'Standard-Aktion, gilt für die Runde',m:()=>[['atk',-4,'Untypisch'],['ac',2,'Ausweichen']]},
+{n:'Vollverteidigung',g:1,r:1,stance:1,note:'keine Angriffe',m:(l,c)=>[['ac',c.turn>=5?6:4,'Ausweichen']]},
+{n:'Defensiv kämpfen',g:1,r:1,stance:1,note:'Standard-Aktion, gilt für die Runde',m:(l,c)=>[['atk',-4,'Untypisch'],['ac',c.turn>=5?3:2,'Ausweichen']]},
 {n:'Defensive Kampfweise',g:1,r:1,stance:1,note:'Talent: bis −5 Angriff, gleich viel RK',m:(l,c)=>{const x=Math.min(c.dkp||0,5,c.bab);return[['atk',-x,'Untypisch'],['ac',x,'Ausweichen']];}},
 {n:'Verhängnis',g:0,r:10,m:()=>[['atk',-2,'Untypisch'],['fort',-2,'Untypisch'],['ref',-2,'Untypisch'],['will',-2,'Untypisch']]},
 {n:'Erschütterung',g:0,r:10,m:()=>[['atk',-2,'Untypisch'],['fort',-2,'Untypisch'],['ref',-2,'Untypisch'],['will',-2,'Untypisch']]},
@@ -99,6 +99,7 @@ const FD=[
 {k:'spd',l:'Bewegung (ft)',v:30},
 {k:'size',l:'Größe',s:Object.keys(SZ),v:'Mittel'},
 {k:'bab',l:'Grundangriffsbonus',v:3},
+{k:'turn',l:'Ränge Turnen',v:0},
 {k:'wAtk',l:'Angriff mit',s:['STR','GES'],v:'STR'},
 {k:'wEnh',l:'Waffen-Verbesserung (Schaden: nur Bonus Magie)',v:0},
 {k:'dmgX',l:'Sonst. Schadensbonus',v:0},
@@ -116,7 +117,7 @@ const FD=[
 ];
 const ABF=[];
 ABIL.forEach(a=>{ABF.push({k:'a_'+a,l:T[a]+' Basis',v:10});ABF.push({k:'i_'+a,l:T[a]+' Gegenstand',v:0});});
-const NUM=['lvl','maxlp','lp','reach','spd','bab','wEnh','dmgX','arm','shl','nat','defl','dodge','initB','fort','ref','will'];
+const NUM=['turn','lvl','maxlp','lp','reach','spd','bab','wEnh','dmgX','arm','shl','nat','defl','dodge','initB','fort','ref','will'];
 
 let S={round:1,cs:[]}, ids=0, editId=null;
 
@@ -150,8 +151,8 @@ function calc(c,useFx){
   v.will=c.will+res('will')+m('wis');
   v.spd=c.spd+res('spd');
   v.init=m('dex')+c.initB;
-  v.att=c.fx.some(e=>!e.gone&&LIB[e.k].n==='Vollverteidigung')?0:[0,5,10,15].filter(x=>c.bab-x>=1).length;
-  LIB.forEach(D=>{ if(!D.stance) return; const on=D.n==='Defensiv kämpfen'?c.dk:(c.dkp>0); if(on) D.m(0,c).forEach(([s,v,t])=>add(s,v,t,'b')); });
+  v.att=c.vv?0:[0,5,10,15].filter(x=>c.bab-x>=1).length;
+  LIB.forEach(D=>{ if(!D.stance) return; const on=D.n==='Defensiv kämpfen'?c.dk:D.n==='Vollverteidigung'?c.vv:(c.dkp>0); if(on) D.m(0,c).forEach(([s,v,t])=>add(s,v,t,'b')); });
   const any={}; mods.forEach(x=>{ if(x.ok&&x.src!=='b') any[x.src]=1; });
   return {v,any};
 }
@@ -194,7 +195,11 @@ function card(c){
     <div class="g3" style="margin-top:6px">${saves}</div>
     <div style="margin-top:6px">${small}</div>
     <div class="sec">Kampfhaltung</div>
-    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><label><input type="checkbox" data-dk="${c.id}" ${c.dk?'checked':''}> Defensiv kämpfen (−4 / +2)</label><label>Defensive Kampfweise (Talent): Punkte <input type="number" data-dkp="${c.id}" value="${c.dkp||0}" min="0" max="5" style="width:60px"> <small>max. 5, max. BAB</small></label>${c.dkWarn?`<small class="dn">${c.dkWarn}</small>`:''}</div>
+    <div style="display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;font-size:13px">
+      <label><input type="checkbox" data-dk="${c.id}" ${c.dk?'checked':''}> Defensiv kämpfen</label>
+      <label><input type="checkbox" data-vv="${c.id}" ${c.vv?'checked':''}> Vollverteidigung</label>
+      <label>Def. Kampfweise (Talent) <input type="number" inputmode="numeric" data-dkp="${c.id}" value="${c.dkp||0}" min="0" max="5" style="width:52px"></label>
+    </div>${c.dkWarn?`<small class="dn">${c.dkWarn}</small>`:''}
     <div class="sec">Effekte</div>
     ${fl}
     <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><select id="sel${c.id}" style="flex:1;min-width:0">${opts}</select><small>ZS</small><input id="zl${c.id}" type="number" value="${c.lvl}" min="1" style="width:52px"><small>Runden</small><input id="rn${c.id}" type="number" placeholder="auto" style="width:70px"><button class="p" data-add="${c.id}">+</button></div></div>`;
@@ -290,6 +295,7 @@ document.getElementById('app').addEventListener('change',ev=>{
   const d=ev.target.dataset;
   if(d.lp){ const c=S.cs.find(x=>x.id==d.lp); c.lp=+ev.target.value||0; render(); }
   if(d.dk){ const c=S.cs.find(x=>x.id==d.dk); c.dk=ev.target.checked; render(); }
+  if(d.vv){ const c=S.cs.find(x=>x.id==d.vv); c.vv=ev.target.checked; render(); }
   if(d.dkp){ const c=S.cs.find(x=>x.id==d.dkp); c.dkp=Math.max(0,+ev.target.value||0); render(); }
 });
 
@@ -297,6 +303,7 @@ function fitVP(){ const h=window.visualViewport?window.visualViewport.height:win
 if(window.visualViewport){ window.visualViewport.addEventListener('resize',fitVP); window.visualViewport.addEventListener('scroll',fitVP); }
 window.addEventListener('resize',fitVP);
 fitVP();
+document.getElementById('app').addEventListener('input',ev=>{ const d=ev.target.dataset; if(d.dkp){ const c=S.cs.find(x=>x.id==d.dkp); c.dkp=Math.max(0,+ev.target.value||0); } });
 loadS();
 render();
 </script>
